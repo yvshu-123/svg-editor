@@ -1,0 +1,30 @@
+【正常项目】 /project-check
+Node.js 项目体检
+包管理器：npm@11.1.0
+锁文件：package-lock.json
+声明与锁文件一致。
+
+可用的验证脚本
+  npm run typecheck
+  npm run test
+未配置：lint、test:unit、test:integration、build
+
+以上结果来自配置检查，未运行项目脚本。
+
+【包管理器冲突】 /project-check
+Node.js 项目体检
+包管理器：pnpm@10.8.1
+锁文件：package-lock.json
+packageManager 声明与锁文件不一致。请先核对两者，暂不建议执行命令。
+
+可用的验证脚本
+  test
+未配置：lint、typecheck、test:unit、test:integration、build
+
+以上结果来自配置检查，未运行项目脚本。
+
+【缺少项目清单】 /project-check
+当前目录没有 package.json。请在 Node.js 项目根目录打开会话后重试。
+
+【参数错误】 /project-check --fix
+用法：/project-check [--json]（使用当前会话目录）

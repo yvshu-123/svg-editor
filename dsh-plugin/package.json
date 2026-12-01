@@ -1,0 +1,21 @@
+{
+  "name": "dsh-project-check",
+  "version": "0.1.0",
+  "description": "Read-only Node.js project preflight for DeepSeek Harness",
+  "type": "module",
+  "main": "./src/index.js",
+  "files": ["src", "cordis.patch.yml", "README.md"],
+  "engines": {
+    "node": ">=24.9.0",
+    "dsh": "0.2.2-rc.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "demo": "node demo/replay.js"
+  }
+}

@@ -1,0 +1,48 @@
+# DSH 项目体检验收记录
+
+验证日期为 2026-12-01。环境为 Windows、Node.js 24.22.3、pnpm 11.25.0、dsh 0.2.2-rc.5。
+
+| 检查 | 实际结果 |
+| --- | --- |
+| Node 自动测试 | 8 项通过。Windows 未授予创建文件符号链接的权限，该子断言跳过，同一测试中的锁文件目录断言通过 |
+| 处理器演示 | 正常项目给出验证命令。声明与锁文件冲突时列出证据，暂缓命令建议。缺少清单和不支持的参数各有错误提示 |
+| 安装与 profile 装配 | 用 pnpm pack 生成包，再用 dsh plugin 安装到独立的 Web profile。dsh --dump-config 包含 project-check |
+| Web 进程启动 | 安装插件后的隔离 profile 在本机回环地址成功启动，Web 页面返回 HTTP 200 |
+| 调用 | 使用刚安装的插件入口和真实 dsh 命令服务。SVG 小组仓库返回 npm run test。切换到空目录后的 session 返回 MISSING_MANIFEST |
+| 命令生命周期 | 真实会话记录 command/run 和 command/done。卸载后在命令注册表找不到 project-check，profile 配置也已移除插件 |
+
+## 复现
+
+从小组仓库根目录执行：
+
+~~~powershell
+node --test dsh-plugin/test/project-check.test.js
+node dsh-plugin/demo/replay.js
+~~~
+
+如果已经有包含官方 @deepseek-ai/dsh 的 npm 项目，把该项目根目录传给脚本。脚本用临时 DSH_HOME 测试安装、装配、命令分发和卸载，无需模型 API 密钥。
+
+~~~powershell
+.\dsh-plugin\demo\verify-dsh.ps1 -DshHost '<dsh npm 项目目录>'
+~~~
+
+若需要准备验证用宿主，在新的空目录中执行以下两条命令，然后返回小组仓库目录运行验证脚本。显式安装 Cordis，并使用 hoisted 布局，使此版本的宿主包能解析其运行依赖。
+
+~~~powershell
+Set-Content -LiteralPath package.json -Value '{"name":"dsh-check-host","private":true}'
+pnpm add --config.node-linker=hoisted --config.ignore-scripts=true --save-exact @deepseek-ai/dsh@0.2.2-rc.5 @deepseek-ai/cordis@4.1.0
+~~~
+
+真实命令服务测试输出：
+
+~~~text
+安装包注册成功
+真实命令服务返回：npm run test
+参数错误按预期返回
+切换到空工作区后报告缺少清单
+会话记录 command/run 和 command/done
+卸载后命令消失
+配置已移除插件。
+~~~
+
+四种场景的完整回放见 [demo.txt](demo.txt)。命令分发使用真实宿主服务直接调用，未手动操作浏览器界面。
