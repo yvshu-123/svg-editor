@@ -4,6 +4,17 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 root=$PWD
 
+has_plugin_files() {
+  local revision=$1 package=$2
+  [[ $(git cat-file -t "$revision:$package/package.json" 2>/dev/null) == blob ]] || return 1
+  git ls-tree -r --name-only "$revision" -- "$package" | awk '
+    /\/(node_modules|dist|build|test|tests|__tests__|fixtures)\// { next }
+    /\.(test|spec|d)\.[cm]?[jt]sx?$/ { next }
+    /\.[cm]?[jt]sx?$/ { found = 1 }
+    END { exit !found }
+  '
+}
+
 check_addition() (
   cd "$1"
   local commit package=$3 parent revision
@@ -19,18 +30,12 @@ check_addition() (
       return 1
     fi
   done
-  if git cat-file -e "$parent:$package" 2>/dev/null ||
-     [[ $(git cat-file -t "$commit:$package/package.json" 2>/dev/null) != blob ]]; then
-    echo "$commit must introduce the package directory $package and its package.json" >&2
+  if ! has_plugin_files "$commit" "$package"; then
+    echo "Missing manifest or plugin implementation under $package in $commit" >&2
     return 1
   fi
-  if ! git ls-tree -r --name-only "$commit" -- "$package" | awk '
-    /\/(node_modules|dist|build|test|tests|__tests__|fixtures)\// { next }
-    /\.(test|spec|d)\.[cm]?[jt]sx?$/ { next }
-    /\.[cm]?[jt]sx?$/ { found = 1 }
-    END { exit !found }
-  '; then
-    echo "Missing plugin implementation under $package in $commit" >&2
+  if has_plugin_files "$parent" "$package"; then
+    echo "$package already had a manifest and implementation before $commit" >&2
     return 1
   fi
   git diff --exit-code --stat --no-ext-diff "$parent" "$commit" -- src/
