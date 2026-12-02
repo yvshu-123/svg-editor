@@ -15,19 +15,25 @@ export async function loadPlugins(
   configPath: string,
   context: PluginHostContext,
   report: (message: string) => void,
+  activateBuiltinShapes?: () => void,
 ): Promise<void> {
   let entries: PluginConfigEntry[];
+  let includeBuiltinShapes: boolean;
   try {
     const config: unknown = JSON.parse(readFileSync(configPath, 'utf8'));
-    if (!isRecord(config) || !Array.isArray(config.plugins) || !config.plugins.every(isConfigEntry)) {
+    if (!isRecord(config) || !Array.isArray(config.plugins) || !config.plugins.every(isConfigEntry)
+      || (config.includeBuiltinShapes !== undefined && typeof config.includeBuiltinShapes !== 'boolean')) {
       throw new Error('invalid plugin config');
     }
     entries = config.plugins;
+    includeBuiltinShapes = config.includeBuiltinShapes !== false;
   } catch {
     report('invalid plugin config');
+    activateBuiltinShapes?.();
     return;
   }
 
+  if (includeBuiltinShapes) activateBuiltinShapes?.();
   const configUrl = pathToFileURL(resolve(configPath));
   for (const entry of entries) {
     if (entry.enabled !== false) {
@@ -134,7 +140,7 @@ function manifestMismatch(name: string, contributes: unknown, registered: Regist
 
 function isConfigEntry(value: unknown): value is PluginConfigEntry {
   return isRecord(value)
-    && typeof value.module === 'string' && value.module.length > 0
+    && typeof value.module === 'string' && value.module.trim().length > 0
     && (value.enabled === undefined || typeof value.enabled === 'boolean');
 }
 

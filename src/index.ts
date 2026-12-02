@@ -23,8 +23,10 @@ import { ShapeFactory } from './shapes/ShapeFactory.js';
 // 在组合根接入具体实现，CLI 与内核只读取已注册的贡献。
 const fileSystem = new NodeFileSystem();
 const context = createPluginContext(undefined, (error) => reportError(error instanceof Error ? error.message : String(error)));
-for (const shape of [rect, circle, ellipse, line, text, group]) {
-  shape.activate(context);
+function activateBuiltinShapes(): void {
+  for (const shape of [rect, circle, ellipse, line, text, group]) {
+    shape.activate(context);
+  }
 }
 const shapeFactory = new ShapeFactory(context.shapes);
 const treeFormatter = new TreeFormatter(context.decorators);
@@ -55,9 +57,12 @@ if (configIndex !== -1 && process.env.SVGFRAME_PLUGINS !== 'none') {
   const config = args[configIndex + 1];
   if (!config || config.startsWith('--')) {
     reportError('invalid plugin config');
+    activateBuiltinShapes();
   } else {
-    await loadPlugins(config, context, reportError);
+    await loadPlugins(config, context, reportError, activateBuiltinShapes);
   }
+} else {
+  activateBuiltinShapes();
 }
 
 repl.start();
