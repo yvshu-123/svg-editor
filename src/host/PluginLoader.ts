@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resolve as resolvePackage } from 'import-meta-resolve';
 import type { PluginHostContext, RegisteredNames } from '../kernel/PluginContext.js';
 import { DuplicateRegistrationError, REGISTRATION_CATEGORIES } from '../kernel/Registry.js';
 
@@ -27,24 +28,24 @@ export async function loadPlugins(
     return;
   }
 
-  const directory = dirname(resolve(configPath));
+  const configUrl = pathToFileURL(resolve(configPath));
   for (const entry of entries) {
     if (entry.enabled !== false) {
-      await loadPlugin(entry, directory, context, report);
+      await loadPlugin(entry, configUrl, context, report);
     }
   }
 }
 
 async function loadPlugin(
   entry: PluginConfigEntry,
-  directory: string,
+  configUrl: URL,
   context: PluginHostContext,
   report: (message: string) => void,
 ): Promise<void> {
   let name = entry.module;
   const activation = context.beginActivation();
   try {
-    const url = resolveModule(entry.module, directory);
+    const url = resolveModule(entry.module, configUrl);
     if (url === undefined) {
       report(`plugin not found: ${entry.module}`);
       return;
@@ -79,11 +80,11 @@ async function loadPlugin(
   }
 }
 
-function resolveModule(module: string, directory: string): string | undefined {
+function resolveModule(module: string, configUrl: URL): string | undefined {
   try {
     const url = module.startsWith('.') || isAbsolute(module)
-      ? pathToFileURL(resolve(directory, module)).href
-      : import.meta.resolve(module);
+      ? pathToFileURL(resolve(dirname(fileURLToPath(configUrl)), module)).href
+      : resolvePackage(module, configUrl.href);
     return url.startsWith('file:') && !existsSync(fileURLToPath(url)) ? undefined : url;
   } catch (error) {
     if (isRecord(error) && error.code === 'ERR_MODULE_NOT_FOUND') {
