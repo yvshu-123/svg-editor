@@ -1,6 +1,6 @@
 svg-editor 0.1 — type 'help' for commands
 
-svg> read box-demo.svg (10 elements)
+svg> read doc/evidence/shapes/box-demo.svg (10 elements)
 svg> svg (400x300)
 ├── g#n1
 │   ├── rect#n1-rect       x=130 y=120 w=160 h=60 fill=#f5a623

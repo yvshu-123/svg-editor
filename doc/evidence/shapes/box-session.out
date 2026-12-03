@@ -54,5 +54,5 @@ svg> error: cannot ungroup: n1
 svg> error: cannot detach rect#n1-rect: component of box#n1
 svg> error: cannot detach rect#n1-rect: component of box#n1
 svg> error: cannot detach text#n1-label: component of box#n1
-svg> saved to box-demo.svg (10 elements)
+svg> saved to doc/evidence/shapes/box-demo.svg (10 elements)
 svg> 

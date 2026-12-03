@@ -23,4 +23,4 @@ ungroup n1
 delete n1-rect
 move n1-rect 10 10
 delete n1-label
-save box-demo.svg
+save doc/evidence/shapes/box-demo.svg

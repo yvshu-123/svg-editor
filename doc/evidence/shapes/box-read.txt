@@ -1,2 +1,2 @@
-read box-demo.svg
+read doc/evidence/shapes/box-demo.svg
 tree
