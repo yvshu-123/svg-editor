@@ -1,0 +1,11 @@
+{
+  "type": "module",
+  "exports": "./src/index.ts",
+  "name": "@svgframe/plugin-command-stats",
+  "contributes": {
+    "commands": [
+      "stats"
+    ]
+  },
+  "private": true
+}
