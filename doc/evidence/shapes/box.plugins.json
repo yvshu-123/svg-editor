@@ -1,0 +1,5 @@
+{
+  "plugins": [
+    { "module": "../../../plugins/shape-box/src/index.ts" }
+  ]
+}

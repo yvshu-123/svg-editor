@@ -1,0 +1,15 @@
+svg-editor 0.1 — type 'help' for commands
+
+svg> read box-demo.svg (10 elements)
+svg> svg (400x300)
+├── g#n1
+│   ├── rect#n1-rect       x=130 y=120 w=160 h=60 fill=#f5a623
+│   ├── text#n1-label      (150,155) "处理数据 v2"
+│   └── g#n3
+│       ├── rect#n3-rect   x=20 y=30 w=40 h=20
+│       └── text#n3-label  (40,65) "内"
+└── g#scene
+    └── g#n2
+        ├── rect#n2-rect   x=0 y=0 w=80 h=40
+        └── text#n2-label  (20,35) "子"
+svg> 

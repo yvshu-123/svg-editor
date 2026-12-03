@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+  <g id="n1" data-kind="box">
+    <rect id="n1-rect" x="130" y="120" width="160" height="60" fill="#f5a623"/>
+    <text id="n1-label" x="150" y="155">处理数据 v2</text>
+    <g id="n3" data-kind="box">
+      <rect id="n3-rect" x="20" y="30" width="40" height="20"/>
+      <text id="n3-label" x="40" y="65">内</text>
+    </g>
+  </g>
+  <g id="scene">
+    <g id="n2" data-kind="box">
+      <rect id="n2-rect" x="0" y="0" width="80" height="40"/>
+      <text id="n2-label" x="20" y="35">子</text>
+    </g>
+  </g>
+</svg>

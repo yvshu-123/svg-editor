@@ -1,0 +1,26 @@
+init 400 300
+create rect n1-rect 0 0 10 10
+create box n1 120 100 160 60 "开始"
+tree
+delete n1-rect
+create box n1 120 100 160 60 "开始"
+tree
+create g scene
+create box n2 0 0 80 40 "子" in scene
+create box n3 10 10 40 20 "内" in n1
+tree
+move n1 10 20
+set n1 fill #f5a623
+set n1 label "处理数据 v2"
+tree n1
+undo
+undo
+tree n1
+redo
+redo
+tree n1
+ungroup n1
+delete n1-rect
+move n1-rect 10 10
+delete n1-label
+save box-demo.svg
