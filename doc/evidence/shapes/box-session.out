@@ -1,0 +1,58 @@
+svg-editor 0.1 — type 'help' for commands
+
+svg> canvas 400x300 created
+svg> rect#n1-rect created
+svg> error: id already exists: n1-rect
+svg> svg (400x300)
+└── rect#n1-rect  x=0 y=0 w=10 h=10
+svg> rect#n1-rect deleted
+svg> box#n1 created
+svg> svg (400x300)
+└── box#n1
+    ├── rect#n1-rect   x=120 y=100 w=160 h=60
+    └── text#n1-label  (140,135) "开始"
+svg> g#scene created
+svg> box#n2 created in g#scene
+svg> box#n3 created in g#n1
+svg> svg (400x300)
+├── box#n1
+│   ├── rect#n1-rect       x=120 y=100 w=160 h=60
+│   ├── text#n1-label      (140,135) "开始"
+│   └── box#n3
+│       ├── rect#n3-rect   x=10 y=10 w=40 h=20
+│       └── text#n3-label  (30,45) "内"
+└── g#scene
+    └── box#n2
+        ├── rect#n2-rect   x=0 y=0 w=80 h=40
+        └── text#n2-label  (20,35) "子"
+svg> box#n1 moved by (10,20)
+svg> box#n1 updated: fill=#f5a623
+svg> box#n1 updated: label=处理数据 v2
+svg> box#n1
+├── rect#n1-rect       x=130 y=120 w=160 h=60 fill=#f5a623
+├── text#n1-label      (150,155) "处理数据 v2"
+└── box#n3
+    ├── rect#n3-rect   x=20 y=30 w=40 h=20
+    └── text#n3-label  (40,65) "内"
+svg> box#n1 updated: label=开始
+svg> box#n1 updated: fill=
+svg> box#n1
+├── rect#n1-rect       x=130 y=120 w=160 h=60
+├── text#n1-label      (150,155) "开始"
+└── box#n3
+    ├── rect#n3-rect   x=20 y=30 w=40 h=20
+    └── text#n3-label  (40,65) "内"
+svg> box#n1 updated: fill=#f5a623
+svg> box#n1 updated: label=处理数据 v2
+svg> box#n1
+├── rect#n1-rect       x=130 y=120 w=160 h=60 fill=#f5a623
+├── text#n1-label      (150,155) "处理数据 v2"
+└── box#n3
+    ├── rect#n3-rect   x=20 y=30 w=40 h=20
+    └── text#n3-label  (40,65) "内"
+svg> error: cannot ungroup: n1
+svg> error: cannot detach rect#n1-rect: component of box#n1
+svg> error: cannot detach rect#n1-rect: component of box#n1
+svg> error: cannot detach text#n1-label: component of box#n1
+svg> saved to doc/evidence/shapes/box-demo.svg (10 elements)
+svg> 

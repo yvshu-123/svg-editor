@@ -1,0 +1,14 @@
+{
+  "name": "@svgframe/plugin-shape-box",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "contributes": {
+    "shapes": [
+      "box"
+    ],
+    "attributes": [
+      "box-attributes"
+    ]
+  }
+}
