@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.json",
+  "include": [
+    "../src/**/*.ts", "../tests/**/*.ts", "../vitest.config.ts",
+    "./command-stats/**/*.ts", "./command-dir/**/*.ts", "./fs-dir/**/*.ts",
+    "./tree-star/**/*.ts", "./tree-box/**/*.ts", "./test-support/**/*.ts", "./vitest.config.ts"
+  ]
+}
