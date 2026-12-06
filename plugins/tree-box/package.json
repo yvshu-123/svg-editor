@@ -1,0 +1,11 @@
+{
+  "type": "module",
+  "exports": "./src/index.ts",
+  "name": "@svgframe/plugin-tree-box",
+  "contributes": {
+    "decorators": [
+      "box-type-label"
+    ]
+  },
+  "private": true
+}

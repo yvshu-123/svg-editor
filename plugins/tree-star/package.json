@@ -1,0 +1,11 @@
+{
+  "type": "module",
+  "exports": "./src/index.ts",
+  "name": "@svgframe/plugin-tree-star",
+  "contributes": {
+    "decorators": [
+      "modified-star"
+    ]
+  },
+  "private": true
+}
