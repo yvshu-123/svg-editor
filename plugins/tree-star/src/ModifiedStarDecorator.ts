@@ -19,16 +19,16 @@ export class ModifiedStarDecorator implements TreeDecorator {
       return;
     }
     this.modified.clear();
-    const visit = (shape: Shape): boolean => {
+    const visit = (shape: Shape, siblingIndex: number): boolean => {
       const children = childrenOf(shape);
-      let dirty = this.saved.get(shape.id) !== fingerprint(shape, children);
-      for (const child of children) {
-        if (visit(child)) dirty = true;
+      let dirty = this.saved.get(shape.id) !== fingerprint(shape, children, siblingIndex);
+      for (const [index, child] of children.entries()) {
+        if (visit(child, index)) dirty = true;
       }
       if (dirty) this.modified.add(shape.id);
       return dirty;
     };
-    for (const child of document.children) visit(child);
+    for (const [index, child] of document.children.entries()) visit(child, index);
   }
 
   decorate(node: TreeNodeSummary): string | undefined {
@@ -37,12 +37,12 @@ export class ModifiedStarDecorator implements TreeDecorator {
 
   private capture(document: Document): void {
     const saved = new Map<string, string>();
-    const visit = (shape: Shape): void => {
+    const visit = (shape: Shape, siblingIndex: number): void => {
       const children = childrenOf(shape);
-      saved.set(shape.id, fingerprint(shape, children));
-      for (const child of children) visit(child);
+      saved.set(shape.id, fingerprint(shape, children, siblingIndex));
+      for (const [index, child] of children.entries()) visit(child, index);
     };
-    for (const child of document.children) visit(child);
+    for (const [index, child] of document.children.entries()) visit(child, index);
     this.saved = saved;
     this.modified.clear();
   }
@@ -52,9 +52,9 @@ function childrenOf(shape: Shape): readonly Shape[] {
   return shape.acceptsChildren() ? (shape as Group).children : [];
 }
 
-function fingerprint(shape: Shape, children: readonly Shape[]): string {
+function fingerprint(shape: Shape, children: readonly Shape[], siblingIndex: number): string {
   return JSON.stringify([
     shape.kind, shape.describe(), shape.svgAttributes(), shape.textContent(),
-    shape.parent?.id, children.map((child) => child.id),
+    shape.parent?.id, siblingIndex, children.map((child) => child.id),
   ]);
 }
