@@ -10,7 +10,7 @@ npm run cli
 npm run cli -- --config plugins.config.json
 ```
 
-第一条 CLI 命令按代码顺序激活六种基础图形。第二条使用示例配置，按相同顺序动态装配这六种图形。示例还为 `box`、`stats`、`dir` 和两个树标签预留了关闭的配置项。相应包合入后，核对实际入口路径再启用它们。 [示例配置](../../plugins.config.json)
+第一条 CLI 命令按代码顺序激活六种基础图形。第二条使用示例配置，按相同顺序动态装配这六种图形。示例默认关闭 `box`、`stats`、`dir` 和两个树标签。启用标签时，`tree-box` 排在 `tree-star` 前面，修改后的节点显示为 `box#b (box) *`，保存后显示为 `box#b (box)`。 [示例配置](../../plugins.config.json)
 
 ## 配置字段
 

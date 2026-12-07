@@ -10,7 +10,7 @@
     { "module": "./plugins/shape-box/src/index.ts", "enabled": false },
     { "module": "./plugins/command-stats/src/index.ts", "enabled": false },
     { "module": "./plugins/command-dir/src/index.ts", "enabled": false },
-    { "module": "./plugins/tree-star/src/index.ts", "enabled": false },
-    { "module": "./plugins/tree-box/src/index.ts", "enabled": false }
+    { "module": "./plugins/tree-box/src/index.ts", "enabled": false },
+    { "module": "./plugins/tree-star/src/index.ts", "enabled": false }
   ]
 }
