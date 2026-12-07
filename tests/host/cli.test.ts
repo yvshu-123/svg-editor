@@ -27,10 +27,14 @@ function fixture(path: string, content: string): void {
 }
 
 function run(config: string, ...commands: string[]) {
+  return runWithNodeArgs([], config, ...commands);
+}
+
+function runWithNodeArgs(nodeArgs: string[], config: string, ...commands: string[]) {
   fixture('plugins.json', config);
   const env = { ...process.env };
   delete env.SVGFRAME_PLUGINS;
-  const result = spawnSync(process.execPath, [tsx, entry, '--config', 'config/plugins.json'], {
+  const result = spawnSync(process.execPath, [tsx, ...nodeArgs, entry, '--config', 'config/plugins.json'], {
     cwd: workspace,
     env,
     encoding: 'utf8',
@@ -85,7 +89,7 @@ it('按配置位置解析 ESM 包和相对路径、透传 options 并按顺序�
   expect(existsSync(join(workspace, 'disabled-loaded'))).toBe(false);
 });
 
-function checkConditionalExport(exports: Record<string, string>, expected: string) {
+function checkConditionalExport(exports: Record<string, string>, expected: string, nodeArgs: string[] = []) {
   const name = '@test/conditional';
   fixture(`node_modules/${name}/package.json`, JSON.stringify({ name, type: 'module', exports }));
   for (const [condition, path] of Object.entries(exports)) {
@@ -95,10 +99,10 @@ function checkConditionalExport(exports: Record<string, string>, expected: strin
   }
   // 由配置目录中的原生 ESM 入口给出同一进程环境下的解析结果。
   fixture('probe.mjs', `import plugin from '${name}'; plugin.activate();`);
-  const probe = spawnSync(process.execPath, ['config/probe.mjs'], { cwd: workspace, encoding: 'utf8' });
+  const probe = spawnSync(process.execPath, [...nodeArgs, 'config/probe.mjs'], { cwd: workspace, encoding: 'utf8' });
   expect(probe.status, probe.stderr).toBe(0);
   expect(probe.stdout).toBe(`selected:${expected}\n`);
-  const result = run(JSON.stringify({ plugins: [{ module: name }] }), 'init');
+  const result = runWithNodeArgs(nodeArgs, JSON.stringify({ plugins: [{ module: name }] }), 'init');
   expect(result.stderr).toBe('');
   expect(result.stdout).toContain(probe.stdout);
 }
@@ -110,6 +114,18 @@ it.skipIf(!process.features.require_module)('按 Node ESM 规则加载仅提供 
 it('NODE_OPTIONS 中的 development 条件可优先于 import', () => {
   vi.stubEnv('NODE_OPTIONS', '--conditions=development');
   checkConditionalExport({ development: './dev.mjs', import: './fallback.mjs' }, 'development');
+});
+
+it('支持重复指定的条件、短参数和带空格的条件名', () => {
+  vi.stubEnv('NODE_OPTIONS', '--conditions=other -C "team preview"');
+  checkConditionalExport({ 'team preview': './preview.mjs', import: './fallback.mjs' }, 'team preview');
+});
+
+it('命令行条件与 NODE_OPTIONS 一起生效，并尊重禁用的原生条件', () => {
+  vi.stubEnv('NODE_OPTIONS', '--conditions=other');
+  checkConditionalExport({
+    'node-addons': './addons.mjs', preview: './preview.mjs', import: './fallback.mjs',
+  }, 'preview', ['--no-addons', '--conditions=preview']);
 });
 
 it('逐条报告加载与激活错误，失败插件的命令不出现在同一会话的 help 中', () => {

@@ -2,7 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as nodeModule from 'node:module';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { resolve as resolveLegacyPackage } from 'import-meta-resolve';
+import { parseArgs } from 'node:util';
+import { moduleResolve } from 'import-meta-resolve';
 import type { PluginHostContext, RegisteredNames } from '../kernel/PluginContext.js';
 import { DuplicateRegistrationError, REGISTRATION_CATEGORIES } from '../kernel/Registry.js';
 
@@ -87,16 +88,59 @@ async function loadPlugin(
   }
 }
 
-function resolvePackage(specifier: string, parentURL: string): string {
-  if (typeof nodeModule.registerHooks !== 'function') {
-    return resolveLegacyPackage(specifier, parentURL);
+// NODE_OPTIONS 使用双引号保留空格，只有引号内的反斜杠转义下一个字符。
+function splitNodeOptions(options: string): string[] {
+  const args: string[] = [];
+  let current = '';
+  let quoted = false;
+  for (let i = 0; i < options.length; i++) {
+    const char = options[i];
+    if (char === '"') {
+      quoted = !quoted;
+    } else if (quoted && char === '\\') {
+      current += options[++i] ?? '';
+    } else if (!quoted && char === ' ') {
+      if (current) args.push(current);
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  if (current) args.push(current);
+  return args;
+}
+
+function legacyConditions(): Set<string> {
+  const { values } = parseArgs({
+    args: [...splitNodeOptions(process.env.NODE_OPTIONS ?? ''), ...process.execArgv],
+    strict: false,
+    options: {
+      conditions: { type: 'string', short: 'C', multiple: true },
+      'no-addons': { type: 'boolean' },
+    },
+  });
+  const conditions = new Set(['node', 'import']);
+  for (const condition of values.conditions ?? []) {
+    if (typeof condition === 'string') conditions.add(condition);
+  }
+  if (process.features.require_module) conditions.add('module-sync');
+  if (!values['no-addons']) conditions.add('node-addons');
+  return conditions;
+}
+
+// 在加载任何插件之前保存启动条件，避免插件修改环境后影响后续解析。
+const fallbackConditions = typeof nodeModule.registerHooks === 'function' ? undefined : legacyConditions();
+
+function resolvePackage(specifier: string, configUrl: URL): string {
+  if (fallbackConditions) {
+    return moduleResolve(specifier, configUrl, fallbackConditions).href;
   }
 
   // 只在本次同步解析中替换父地址，让 Node 保留实际启动条件和加载器链。
   const hook = nodeModule.registerHooks({
     resolve(request, context, nextResolve) {
       if (request === specifier && context.parentURL === import.meta.url) {
-        return nextResolve(request, { ...context, parentURL });
+        return nextResolve(request, { ...context, parentURL: configUrl.href });
       }
       return nextResolve(request, context);
     },
@@ -112,7 +156,7 @@ function resolveModule(module: string, configUrl: URL): string | undefined {
   try {
     const url = module.startsWith('.') || isAbsolute(module)
       ? pathToFileURL(resolve(dirname(fileURLToPath(configUrl)), module)).href
-      : resolvePackage(module, configUrl.href);
+      : resolvePackage(module, configUrl);
     return url.startsWith('file:') && !existsSync(fileURLToPath(url)) ? undefined : url;
   } catch (error) {
     if (isRecord(error) && error.code === 'ERR_MODULE_NOT_FOUND') {
