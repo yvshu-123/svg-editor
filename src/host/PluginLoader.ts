@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
+import * as nodeModule from 'node:module';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { resolve as resolvePackage } from 'import-meta-resolve';
+import { resolve as resolveLegacyPackage } from 'import-meta-resolve';
 import type { PluginHostContext, RegisteredNames } from '../kernel/PluginContext.js';
 import { DuplicateRegistrationError, REGISTRATION_CATEGORIES } from '../kernel/Registry.js';
 
@@ -83,6 +84,27 @@ async function loadPlugin(
       : `plugin failed to activate: ${name} (${error instanceof Error ? error.message : String(error)})`);
   } finally {
     activation.rollback();
+  }
+}
+
+function resolvePackage(specifier: string, parentURL: string): string {
+  if (typeof nodeModule.registerHooks !== 'function') {
+    return resolveLegacyPackage(specifier, parentURL);
+  }
+
+  // 只在本次同步解析中替换父地址，让 Node 保留实际启动条件和加载器链。
+  const hook = nodeModule.registerHooks({
+    resolve(request, context, nextResolve) {
+      if (request === specifier && context.parentURL === import.meta.url) {
+        return nextResolve(request, { ...context, parentURL });
+      }
+      return nextResolve(request, context);
+    },
+  });
+  try {
+    return import.meta.resolve(specifier);
+  } finally {
+    hook.deregister();
   }
 }
 

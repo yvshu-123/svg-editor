@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const entry = fileURLToPath(new URL('../../src/index.ts', import.meta.url));
 const tsx = createRequire(import.meta.url).resolve('tsx/cli');
@@ -15,7 +15,10 @@ beforeEach(() => {
   mkdirSync(join(workspace, 'config'));
 });
 
-afterEach(() => rmSync(workspace, { recursive: true, force: true }));
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(workspace, { recursive: true, force: true });
+});
 
 function fixture(path: string, content: string): void {
   const target = join(workspace, 'config', path);
@@ -80,6 +83,33 @@ it('按配置位置解析 ESM 包和相对路径、透传 options 并按顺序�
   expect(result.stdout).toContain('rect#r created');
   expect(result.stdout).toContain('package fixture');
   expect(existsSync(join(workspace, 'disabled-loaded'))).toBe(false);
+});
+
+function checkConditionalExport(exports: Record<string, string>, expected: string) {
+  const name = '@test/conditional';
+  fixture(`node_modules/${name}/package.json`, JSON.stringify({ name, type: 'module', exports }));
+  for (const [condition, path] of Object.entries(exports)) {
+    fixture(`node_modules/${name}/${path}`, `
+      export default { activate() { console.log('selected:${condition}'); } };
+    `);
+  }
+  // 由配置目录中的原生 ESM 入口给出同一进程环境下的解析结果。
+  fixture('probe.mjs', `import plugin from '${name}'; plugin.activate();`);
+  const probe = spawnSync(process.execPath, ['config/probe.mjs'], { cwd: workspace, encoding: 'utf8' });
+  expect(probe.status, probe.stderr).toBe(0);
+  expect(probe.stdout).toBe(`selected:${expected}\n`);
+  const result = run(JSON.stringify({ plugins: [{ module: name }] }), 'init');
+  expect(result.stderr).toBe('');
+  expect(result.stdout).toContain(probe.stdout);
+}
+
+it.skipIf(!process.features.require_module)('按 Node ESM 规则加载仅提供 module-sync 的包', () => {
+  checkConditionalExport({ 'module-sync': './sync.mjs' }, 'module-sync');
+});
+
+it('NODE_OPTIONS 中的 development 条件可优先于 import', () => {
+  vi.stubEnv('NODE_OPTIONS', '--conditions=development');
+  checkConditionalExport({ development: './dev.mjs', import: './fallback.mjs' }, 'development');
 });
 
 it('逐条报告加载与激活错误，失败插件的命令不出现在同一会话的 help 中', () => {

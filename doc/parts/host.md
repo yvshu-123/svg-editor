@@ -18,7 +18,7 @@ npm run cli -- --config plugins.config.json
 | --- | --- | --- |
 | 根对象 | `plugins` | 必填数组。从第一项到最后一项依次等待激活完成。 |
 | 根对象 | `includeBuiltinShapes` | 可选布尔值。默认为 `true`，保留原有六种图形并追加插件。设为 `false` 时，图形完全由数组声明。 |
-| 每项 | `module` | 必填的非空模块名或文件路径。相对路径从配置文件目录计算，包名从该位置按 Node ESM 的 `import` 条件解析。 |
+| 每项 | `module` | 必填的非空模块名或文件路径。相对路径和包名都以配置文件所在目录为起点。Node.js 24 按当前进程的 ESM 条件解析包导出，包括 `module-sync` 和通过 `--conditions` 指定的条件。 |
 | 每项 | `enabled` | 可选布尔值。为 `false` 时跳过整项，包括模块解析与求值。 |
 | 每项 | `options` | 可选 JSON 值，原样作为 `activate(ctx, options)` 的第二个参数。 |
 
