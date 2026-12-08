@@ -6,6 +6,8 @@ Lab1 Phase 1：用 TypeScript 写的 SVG 命令行编辑器。在终端里敲命
 
 Phase 2 的团队分工与各人任务文档见 [docs/](docs/README.md)。
 
+Phase 2 可用 `npm run cli -- --config plugins.config.json` 启动配置装配。在 Node.js 24 LTS 和 Bash 下运行 `bash scripts/verify/all.sh` 可复验装配结果。[配置字段与验收说明](doc/parts/host.md) · [自检记录](doc/evidence/host/verification.md)
+
 ## 跑起来
 
 ```bash

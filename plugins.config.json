@@ -1,0 +1,16 @@
+{
+  "includeBuiltinShapes": false,
+  "plugins": [
+    { "module": "./plugins/shape-rect/src/index.ts" },
+    { "module": "./plugins/shape-circle/src/index.ts" },
+    { "module": "./plugins/shape-ellipse/src/index.ts" },
+    { "module": "./plugins/shape-line/src/index.ts" },
+    { "module": "./plugins/shape-text/src/index.ts" },
+    { "module": "./plugins/shape-group/src/index.ts" },
+    { "module": "./plugins/shape-box/src/index.ts", "enabled": false },
+    { "module": "./plugins/command-stats/src/index.ts", "enabled": false },
+    { "module": "./plugins/command-dir/src/index.ts", "enabled": false },
+    { "module": "./plugins/tree-box/src/index.ts", "enabled": false },
+    { "module": "./plugins/tree-star/src/index.ts", "enabled": false }
+  ]
+}

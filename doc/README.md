@@ -302,3 +302,7 @@ grep -rEn "from '\.\./command/" src/io
 ## Phase 2 · 第一部分
 
 [VS Code 扩展分析与运行截图](parts/vscode.md)记录文件标记和 SVG 大纲的实现、注册回调过程，以及 Phase 1 代码的复用取舍。
+
+## Phase 2 · 两种装配方式
+
+用 `npm run cli` 启动默认装配，用 `npm run cli -- --config plugins.config.json` 按配置装配。仓库中的配置按相同顺序加载六种基础图形。配置字段、错误处理和验收命令见[插件装配与验收](parts/host.md)。
