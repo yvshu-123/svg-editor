@@ -5,6 +5,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $DshHost = (Resolve-Path -LiteralPath $DshHost).Path
 $plugin = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$manifest = Get-Content -LiteralPath (Join-Path $plugin 'package.json') -Raw | ConvertFrom-Json
 $project = (Resolve-Path -LiteralPath (Join-Path $plugin '..')).Path
 $cli = Join-Path $DshHost 'node_modules/@deepseek-ai/dsh/lib/bin.js'
 if (-not (Test-Path -LiteralPath $cli -PathType Leaf)) {
@@ -22,7 +23,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Cannot start dsh.' }
     & pnpm pack --pack-destination $verifyDir
     if ($LASTEXITCODE -ne 0) { throw 'Cannot pack the plugin.' }
-    $package = Join-Path $verifyDir 'dsh-project-check-0.1.0.tgz'
+    $package = Join-Path $verifyDir "$($manifest.name)-$($manifest.version).tgz"
     & node $cli plugin --profile web add ('file:' + ($package -replace '\\','/'))
     if ($LASTEXITCODE -ne 0) { throw 'Cannot install into the isolated dsh profile.' }
 

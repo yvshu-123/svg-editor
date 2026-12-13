@@ -8,8 +8,9 @@
 
 | 层 | 职责 |
 | --- | --- |
-| package.json 与 cordis.patch.yml | 声明 bundle 和版本要求。安装时把项目体检加载到 Web profile |
+| package.json 与 cordis.patch.yml | 声明宿主 bundle、浏览器入口和版本要求 |
 | src/index.js | 注入 commands，通过 ctx.commands.register 注册 project-check。取接收命令的 agent.session.header.cwd，处理参数和取消信号 |
+| src/client.js | 通过 dsh 的命令界面扩展点让不带参数的指令直接执行。将 command/run 显示为一条指令，让空白会话打开聊天视图，由 dsh 自带的命令组件显示报告 |
 | src/inspect.js | 检查根目录和清单，采集锁文件证据并作出判断 |
 | src/report.js | 把同一份结果转换成中文报告。--json 直接输出结构化对象 |
 

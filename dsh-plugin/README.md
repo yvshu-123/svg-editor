@@ -12,12 +12,12 @@
 Set-Location dsh-plugin
 New-Item -ItemType Directory -Force -Path .artifacts | Out-Null
 pnpm pack --pack-destination .artifacts
-$package = (Resolve-Path -LiteralPath '.artifacts/dsh-project-check-0.1.0.tgz').Path
+$package = (Resolve-Path -LiteralPath '.artifacts/dsh-project-check-0.1.1.tgz').Path
 dsh plugin --profile web add ('file:' + ($package -replace '\\','/'))
 dsh --profile web
 ~~~
 
-在 Web 界面的项目根目录新建会话，输入 /project-check。在小组 SVG 仓库中，报告会根据 package-lock.json 推断 npm，列出 npm run test、npm run typecheck，并提示未配置 build。
+在 Web 界面选择项目根目录作为工作区，新建会话，输入 `/project-check` 并发送。空白会话会直接显示指令和报告。在小组 SVG 仓库中，报告会根据 `package-lock.json` 推断 npm，列出 `npm run test`、`npm run typecheck`，并提示未配置 build。
 
 - /project-check 显示中文报告。
 - /project-check --json 返回带 schemaVersion 的结构化结果。
@@ -30,7 +30,7 @@ dsh --profile web
 在 dsh-plugin 目录运行以下命令。两条命令都不需要模型或 API 密钥。
 
 ~~~powershell
-node --test test/project-check.test.js
+node --test test/*.test.js
 node demo/replay.js
 ~~~
 

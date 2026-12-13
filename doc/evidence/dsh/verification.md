@@ -46,3 +46,9 @@ pnpm add --config.node-linker=hoisted --config.ignore-scripts=true --save-exact 
 ~~~
 
 四种场景的完整回放见 [demo.txt](demo.txt)。命令分发使用真实宿主服务直接调用，未手动操作浏览器界面。
+
+## 0.1.1 空白会话复验
+
+2026-12-13 在 Windows 上安装并运行 DeepSeek Harness 0.2.2-rc.5 的独立 Web profile。以 SVG 小组仓库为工作区，打开无历史消息的会话，输入 `/project-check` 并按一次回车，界面立即显示 npm、`package-lock.json`、`npm run typecheck` 和 `npm run test`。
+
+同一会话随后验证了 `--json` 的结构化输出与 `--fix` 的用法提示。会话日志恰好记录三次项目体检指令，期间没有模型轮次。桌面版安装并热加载 0.1.1 后，也验证了按一次回车显示新报告。

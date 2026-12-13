@@ -1,9 +1,13 @@
 {
   "name": "dsh-project-check",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read-only Node.js project preflight for DeepSeek Harness",
   "type": "module",
   "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./src/client.js"
+  },
   "files": ["src", "cordis.patch.yml", "README.md"],
   "engines": {
     "node": ">=24.9.0",
@@ -12,6 +16,17 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-commands",
+        "@deepseek-ai/dsh-client-ui-renderer"
+      ]
     }
   },
   "scripts": {
