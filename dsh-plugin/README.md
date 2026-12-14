@@ -40,4 +40,6 @@ node demo/replay.js
 
 插件读取当前项目根目录内的 package.json，按文件名检查同级的 npm、pnpm、Yarn、Bun 锁文件。它列出 lint、typecheck、test、test:unit、test:integration、build，能识别 npm 初始化生成的占位测试。
 
+`packageManager` 支持 Corepack 的版本和校验值格式。`devEngines.packageManager` 对管理器名称的强制要求也参与判断。它与声明或锁文件冲突时，报告会提示核对并暂缓给出命令。
+
 脚本存在只说明项目配置了入口。是否能跑通，仍取决于运行环境和依赖。插件当前仅检查单个根目录。对于 monorepo，在需要检查的包根目录另开会话。技术细节见 [设计文档](DESIGN.md)。

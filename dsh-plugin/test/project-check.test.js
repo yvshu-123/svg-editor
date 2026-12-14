@@ -77,6 +77,70 @@ test('treats two npm lock formats as the same package manager', async t => {
   assert.equal(report.lockfiles.length, 2)
 })
 
+test('accepts a Corepack SHA-512 pin and rejects malformed hashes', async t => {
+  // npm registry dist.integrity for pnpm@10.8.1, decoded to Corepack's hex format.
+  const digest = 'c50088ba998c67b8ca8c99df8a5e02fd2ae2e2b29aaf238feaa9e124248d3f48f9fb6db2424949ff901cffbb5e0f0cc1ad6aedb602cd29450751d11c35023677'
+  const config = { packageManager: `pnpm@10.8.1+sha512.${digest}`, scripts: { test: 'vitest run' } }
+  const good = await project(t, config, 'pnpm-lock.yaml')
+  const report = JSON.parse((await invoke(good)).text)
+  assert.deepEqual(report.packageManager, { manager: 'pnpm', version: '10.8.1', status: 'confirmed' })
+  assert.equal(report.checks.find(item => item.script === 'test').command, 'pnpm run test')
+
+  for (const packageManager of [config.packageManager.slice(0, -1), `pnpm@10.8.1+build+sha512.${digest}`]) {
+    const bad = await project(t, { ...config, packageManager }, 'pnpm-lock.yaml')
+    const invalid = JSON.parse((await invoke(bad)).text)
+    assert.equal(invalid.packageManager.status, 'invalid-declaration')
+    assert.equal(invalid.checks.find(item => item.script === 'test').command, null)
+  }
+
+  const prerelease = await project(t, { packageManager: 'pnpm@10.9.0-rc.1+build.5' }, 'pnpm-lock.yaml')
+  const previousFormat = JSON.parse((await invoke(prerelease)).text)
+  assert.equal(previousFormat.packageManager.version, '10.9.0-rc.1+build.5')
+})
+
+test('withholds commands when devEngines.packageManager excludes the configured manager', async t => {
+  const config = {
+    devEngines: { packageManager: { name: 'pnpm', version: '^10', onFail: 'error' } },
+    scripts: { test: 'vitest run' },
+  }
+  const defaultPolicy = { ...config, devEngines: { packageManager: { name: 'pnpm' } } }
+  for (const manifest of [config, defaultPolicy, { ...config, packageManager: 'npm@11.9.0' }]) {
+    const cwd = await project(t, manifest, 'package-lock.json')
+    const report = JSON.parse((await invoke(cwd)).text)
+    assert.equal(report.packageManager.status, 'dev-engines-mismatch')
+    assert.equal(report.checks.find(item => item.script === 'test').command, null)
+    assert.match((await invoke(cwd, '')).text, /devEngines\.packageManager/u)
+  }
+
+  const consistent = await project(t, config, 'pnpm-lock.yaml')
+  const report = JSON.parse((await invoke(consistent)).text)
+  assert.deepEqual(report.packageManager, { manager: 'pnpm', version: null, status: 'confirmed' })
+  assert.equal(report.checks.find(item => item.script === 'test').command, 'pnpm run test')
+})
+
+test('accepts alternate package managers and honors non-blocking devEngines policies', async t => {
+  for (const requirement of [
+    [{ name: 'pnpm' }, { name: 'npm', version: '^11' }],
+    { name: 'pnpm', onFail: 'warn' },
+    { name: 'pnpm', onFail: 'ignore' },
+  ]) {
+    const cwd = await project(t, {
+      devEngines: { packageManager: requirement },
+      scripts: { test: 'vitest run' },
+    }, 'package-lock.json')
+    const report = JSON.parse((await invoke(cwd)).text)
+    assert.equal(report.checks.find(item => item.script === 'test').command, 'npm run test')
+  }
+
+  const malformed = await project(t, {
+    devEngines: { packageManager: { name: 'pnpm', onFail: false } },
+    scripts: { test: 'vitest run' },
+  }, 'package-lock.json')
+  const report = JSON.parse((await invoke(malformed)).text)
+  assert.equal(report.packageManager.status, 'invalid-dev-engines')
+  assert.equal(report.checks.find(item => item.script === 'test').command, null)
+})
+
 test('reports a declaration without a lockfile and detects npm placeholder tests', async t => {
   const cwd = await project(t, { packageManager: 'npm@11.1.0', scripts: {
     test: 'echo "Error: no test specified" && exit 1',

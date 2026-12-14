@@ -10,7 +10,9 @@ const LOCKFILES = {
   bun: ['bun.lock', 'bun.lockb'],
 }
 const CHECK_SCRIPTS = ['lint', 'typecheck', 'test', 'test:unit', 'test:integration', 'build']
-const PACKAGE_MANAGER = /^(npm|pnpm|yarn|bun)@(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/u
+const PACKAGE_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u
+const MAX_VERSION_LENGTH = 96
+const HEX_DIGEST_LENGTHS = { sha1: 40, sha224: 56, sha256: 64, sha384: 96, sha512: 128 }
 const PLACEHOLDER_TEST = /^echo\s+(['"])Error: no test specified\1\s*&&\s*exit\s+1$/u
 
 export class ProjectCheckError extends Error {
@@ -108,16 +110,70 @@ async function findLockfiles(cwd) {
   return { found, skipped }
 }
 
+function parsePackageVersion(value) {
+  if (typeof value !== 'string') return null
+  const buildStart = value.indexOf('+')
+  const hash = buildStart < 0 ? null : /^(sha\d+)\.(.*)$/u.exec(value.slice(buildStart + 1))
+  const version = hash ? value.slice(0, buildStart) : value
+  if (version.length > MAX_VERSION_LENGTH || !PACKAGE_VERSION.test(version)) return null
+  if (hash) {
+    const [, algorithm, digest] = hash
+    if (digest.length !== HEX_DIGEST_LENGTHS[algorithm] || !/^[a-f0-9]+$/u.test(digest)) return null
+  }
+  return version
+}
+
+function parsePackageManager(value) {
+  if (typeof value !== 'string') return null
+  const separator = value.indexOf('@')
+  if (separator < 1) return null
+  const manager = value.slice(0, separator)
+  if (!Object.hasOwn(LOCKFILES, manager)) return null
+  const version = parsePackageVersion(value.slice(separator + 1))
+  return version === null ? null : { manager, version }
+}
+
+function requiredDevManagers(manifest) {
+  const engines = manifest.devEngines
+  if (!isRecord(engines) || !Object.hasOwn(engines, 'packageManager')) return []
+  const entries = Array.isArray(engines.packageManager) ? engines.packageManager : [engines.packageManager]
+  for (const entry of entries) {
+    if (!isRecord(entry) || typeof entry.name !== 'string' || !entry.name.trim()
+        || Object.keys(entry).some(key => !['name', 'version', 'onFail'].includes(key))
+        || (Object.hasOwn(entry, 'version') && typeof entry.version !== 'string')
+        || (Object.hasOwn(entry, 'onFail') && !['error', 'warn', 'ignore', 'download'].includes(entry.onFail))) {
+      return null
+    }
+  }
+
+  // npm treats entries as alternatives and uses the last entry's policy if none matches.
+  const onFail = entries.at(-1)?.onFail
+  return onFail === 'warn' || onFail === 'ignore' ? [] : entries
+}
+
 function managerDecision(manifest, lockfiles) {
-  const distinct = new Set(lockfiles.map(({ manager }) => manager))
-  const declared = Object.hasOwn(manifest, 'packageManager')
-  const parsed = typeof manifest.packageManager === 'string' && manifest.packageManager.length <= 96
-    ? PACKAGE_MANAGER.exec(manifest.packageManager)
-    : null
-  if (declared && !parsed) {
+  const declared = parsePackageManager(manifest.packageManager)
+  if (Object.hasOwn(manifest, 'packageManager') && declared === null) {
     return { manager: null, version: null, status: 'invalid-declaration' }
   }
-  const [, manager = null, version = null] = parsed ?? []
+
+  const requirements = requiredDevManagers(manifest)
+  if (requirements === null) {
+    return { manager: null, version: null, status: 'invalid-dev-engines' }
+  }
+  const allowed = new Set(requirements.map(({ name }) => name))
+  const [required] = allowed
+  const requiredManager = allowed.size === 1 && Object.hasOwn(LOCKFILES, required) ? required : null
+  const manager = declared?.manager ?? requiredManager
+  const version = declared?.version ?? (requirements.length === 1 && requiredManager
+    ? parsePackageVersion(requirements[0].version) : null)
+
+  const distinct = new Set(lockfiles.map(({ manager }) => manager))
+  const [locked] = distinct
+  if (allowed.size > 0 && ((declared !== null && !allowed.has(declared.manager))
+      || (distinct.size === 1 && !allowed.has(locked)))) {
+    return { manager, version, status: 'dev-engines-mismatch' }
+  }
   if (distinct.size > 1) {
     return { manager, version, status: 'conflicting-lockfiles' }
   }
@@ -126,7 +182,7 @@ function managerDecision(manifest, lockfiles) {
       : distinct.has(manager) ? 'confirmed' : 'declaration-mismatch'
     return { manager, version, status }
   }
-  return { manager: distinct.values().next().value ?? null, version: null,
+  return { manager: locked ?? null, version: null,
     status: distinct.size === 1 ? 'lockfile-only' : 'undetermined' }
 }
 

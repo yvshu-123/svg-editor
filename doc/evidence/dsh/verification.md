@@ -52,3 +52,9 @@ pnpm add --config.node-linker=hoisted --config.ignore-scripts=true --save-exact 
 2026-12-13 在 Windows 上安装并运行 DeepSeek Harness 0.2.2-rc.5 的独立 Web profile。以 SVG 小组仓库为工作区，打开无历史消息的会话，输入 `/project-check` 并按一次回车，界面立即显示 npm、`package-lock.json`、`npm run typecheck` 和 `npm run test`。
 
 同一会话随后验证了 `--json` 的结构化输出与 `--fix` 的用法提示。会话日志恰好记录三次项目体检指令，期间没有模型轮次。桌面版安装并热加载 0.1.1 后，也验证了按一次回车显示新报告。
+
+## PR 审核问题复验
+
+- 使用 npm 注册表提供的 pnpm 10.8.1 的 SHA-512 摘要和 `pnpm-lock.yaml` 验证，报告返回 `confirmed`，并列出 `pnpm run test`。摘要长度错误时报告返回 `invalid-declaration`。
+- 使用 npm 11.9.0 复现 `devEngines.packageManager` 要求 pnpm 而目录里只有 npm 锁文件的场景。npm 在测试脚本启动前返回 `EBADDEVENGINES`。插件报告 `dev-engines-mismatch`，暂缓推荐命令。
+- 12 项 Node 自动测试通过，并复验了真实 dsh 的打包安装、指令执行与卸载。

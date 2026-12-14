@@ -24,10 +24,14 @@
 | 只有有效声明 | declared-only | 用声明的包管理器，并提示缺锁文件 |
 | 只有一种普通锁文件 | lockfile-only | 推断包管理器，提示固定版本 |
 | 声明与锁文件不一致 | declaration-mismatch | 暂停建议 |
+| 强制的 devEngines.packageManager 排除了声明或锁文件指向的管理器 | dev-engines-mismatch | 暂停建议 |
+| devEngines.packageManager 格式无效 | invalid-dev-engines | 暂停建议 |
 | 有多种包管理器锁文件 | conflicting-lockfiles | 暂停建议 |
 | 声明不可识别或无证据 | invalid-declaration / undetermined | 暂停建议 |
 
 npm-shrinkwrap.json 和 package-lock.json 属于同一种包管理器。bun.lock 与 bun.lockb 同理。若某个已知锁文件名指向目录或符号链接，报告提示人工确认，并暂缓给出命令。
+
+Corepack 校验值与版本分开解析。校验值按算法和十六进制摘要长度核对，报告显示版本字段。对于 `devEngines.packageManager`，对象和备选数组均参与管理器名称判断，`warn` 或 `ignore` 策略允许继续给出命令。实际安装版本和版本范围由包管理器在运行时检查。
 
 报告标出已配置、未配置和 npm 占位测试三种脚本状态。即使包管理器冲突，仍能看到脚本名称。所有命令由固定的包管理器名称和脚本名组成，输出中不包含脚本正文。
 
