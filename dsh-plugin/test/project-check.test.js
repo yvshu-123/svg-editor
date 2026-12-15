@@ -118,6 +118,46 @@ test('withholds commands when devEngines.packageManager excludes the configured 
   assert.equal(report.checks.find(item => item.script === 'test').command, 'pnpm run test')
 })
 
+test('compares a pinned version with enforced devEngines ranges', async t => {
+  for (const [version, status, command] of [
+    ['^9.0.0', 'dev-engines-mismatch', null],
+    ['^9.0.0 || >=10.8.0 <11.0.0', 'confirmed', 'pnpm run test'],
+    ['~10.7.0', 'dev-engines-mismatch', null],
+  ]) {
+    const cwd = await project(t, {
+      packageManager: 'pnpm@10.8.1',
+      devEngines: { packageManager: { name: 'pnpm', version, onFail: 'error' } },
+      scripts: { test: 'vitest run' },
+    }, 'pnpm-lock.yaml')
+    const report = JSON.parse((await invoke(cwd)).text)
+    assert.equal(report.packageManager.status, status, version)
+    assert.equal(report.checks.find(item => item.script === 'test').command, command, version)
+  }
+})
+
+test('uses an exact devEngines pin with warn or ignore even without packageManager', async t => {
+  for (const onFail of ['warn', 'ignore']) {
+    const config = {
+      devEngines: { packageManager: { name: 'pnpm', version: '10.8.1', onFail } },
+      scripts: { test: 'vitest run' },
+    }
+    for (const [lockfile, status, command] of [
+      ['yarn.lock', 'dev-engines-mismatch', null],
+      ['pnpm-lock.yaml', 'confirmed', 'pnpm run test'],
+    ]) {
+      const cwd = await project(t, config, lockfile)
+      const report = JSON.parse((await invoke(cwd)).text)
+      assert.deepEqual(report.packageManager, { manager: 'pnpm', version: '10.8.1', status }, onFail)
+      assert.equal(report.checks.find(item => item.script === 'test').command, command, onFail)
+    }
+
+    const explicit = await project(t, { ...config, packageManager: 'pnpm@9.0.0' }, 'pnpm-lock.yaml')
+    const report = JSON.parse((await invoke(explicit)).text)
+    assert.deepEqual(report.packageManager, { manager: 'pnpm', version: '9.0.0', status: 'confirmed' })
+    assert.equal(report.checks.find(item => item.script === 'test').command, 'pnpm run test')
+  }
+})
+
 test('accepts alternate package managers and honors non-blocking devEngines policies', async t => {
   for (const requirement of [
     [{ name: 'pnpm' }, { name: 'npm', version: '^11' }],

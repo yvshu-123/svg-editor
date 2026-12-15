@@ -16,7 +16,8 @@
 从小组仓库根目录执行：
 
 ~~~powershell
-node --test dsh-plugin/test/project-check.test.js
+pnpm --dir dsh-plugin install --frozen-lockfile
+node --test dsh-plugin/test/*.test.js
 node dsh-plugin/demo/replay.js
 ~~~
 
@@ -58,3 +59,5 @@ pnpm add --config.node-linker=hoisted --config.ignore-scripts=true --save-exact 
 - 使用 npm 注册表提供的 pnpm 10.8.1 的 SHA-512 摘要和 `pnpm-lock.yaml` 验证，报告返回 `confirmed`，并列出 `pnpm run test`。摘要长度错误时报告返回 `invalid-declaration`。
 - 使用 npm 11.9.0 复现 `devEngines.packageManager` 要求 pnpm 而目录里只有 npm 锁文件的场景。npm 在测试脚本启动前返回 `EBADDEVENGINES`。插件报告 `dev-engines-mismatch`，暂缓推荐命令。
 - 12 项 Node 自动测试通过，并复验了真实 dsh 的打包安装、指令执行与卸载。
+
+2026-12-15 用 Corepack 0.37.0 复验了版本和选择策略。固定 `pnpm@10.8.1` 与强制 `^9.0.0` 冲突时，Corepack 在脚本启动前拒绝 pnpm。只有 `devEngines.packageManager` 固定 pnpm、目录里只有 `yarn.lock` 时，`warn` 和 `ignore` 两种策略下 Corepack 都拒绝 Yarn。插件在三个场景中均报告 `dev-engines-mismatch`，暂停推荐。当前 14 项自动测试通过。

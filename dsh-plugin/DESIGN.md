@@ -24,14 +24,15 @@
 | 只有有效声明 | declared-only | 用声明的包管理器，并提示缺锁文件 |
 | 只有一种普通锁文件 | lockfile-only | 推断包管理器，提示固定版本 |
 | 声明与锁文件不一致 | declaration-mismatch | 暂停建议 |
-| 强制的 devEngines.packageManager 排除了声明或锁文件指向的管理器 | dev-engines-mismatch | 暂停建议 |
+| 强制的 devEngines.packageManager 排除了声明或锁文件指向的管理器，或其版本范围排除了固定版本 | dev-engines-mismatch | 暂停建议 |
+| DevEngines 对象的精确版本决定了所用管理器，但锁文件来自另一种工具 | dev-engines-mismatch | 暂停建议 |
 | devEngines.packageManager 格式无效 | invalid-dev-engines | 暂停建议 |
 | 有多种包管理器锁文件 | conflicting-lockfiles | 暂停建议 |
 | 声明不可识别或无证据 | invalid-declaration / undetermined | 暂停建议 |
 
 npm-shrinkwrap.json 和 package-lock.json 属于同一种包管理器。bun.lock 与 bun.lockb 同理。若某个已知锁文件名指向目录或符号链接，报告提示人工确认，并暂缓给出命令。
 
-Corepack 校验值与版本分开解析。校验值按算法和十六进制摘要长度核对，报告显示版本字段。对于 `devEngines.packageManager`，对象和备选数组均参与管理器名称判断，`warn` 或 `ignore` 策略允许继续给出命令。实际安装版本和版本范围由包管理器在运行时检查。
+Corepack 校验值与版本分开解析。校验值按算法和十六进制摘要长度核对，报告显示版本字段。对于 `devEngines.packageManager`，对象和备选数组均参与强制的管理器名称和版本范围判断，范围比较使用 `semver`。 `warn` 和 `ignore` 只影响约束是否阻止推荐。当顶层声明缺失时，对象中的精确版本仍能决定 Corepack 所选的工具。报告根据清单做静态比较，实际安装版本由运行环境决定。
 
 报告标出已配置、未配置和 npm 占位测试三种脚本状态。即使包管理器冲突，仍能看到脚本名称。所有命令由固定的包管理器名称和脚本名组成，输出中不包含脚本正文。
 

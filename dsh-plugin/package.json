@@ -8,7 +8,11 @@
     ".": "./src/index.js",
     "./client": "./src/client.js"
   },
-  "files": ["src", "cordis.patch.yml", "README.md"],
+  "files": [
+    "src",
+    "cordis.patch.yml",
+    "README.md"
+  ],
   "engines": {
     "node": ">=24.9.0",
     "dsh": "0.2.2-rc.5"
@@ -32,5 +36,8 @@
   "scripts": {
     "test": "node --test test/*.test.js",
     "demo": "node demo/replay.js"
+  },
+  "dependencies": {
+    "semver": "7.8.6"
   }
 }

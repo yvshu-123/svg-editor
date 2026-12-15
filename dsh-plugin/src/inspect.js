@@ -1,6 +1,7 @@
 import { constants } from 'node:fs'
 import { lstat, open, stat } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
+import semver from 'semver'
 
 const MAX_MANIFEST_BYTES = 256 * 1024
 const LOCKFILES = {
@@ -10,7 +11,6 @@ const LOCKFILES = {
   bun: ['bun.lock', 'bun.lockb'],
 }
 const CHECK_SCRIPTS = ['lint', 'typecheck', 'test', 'test:unit', 'test:integration', 'build']
-const PACKAGE_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/u
 const MAX_VERSION_LENGTH = 96
 const HEX_DIGEST_LENGTHS = { sha1: 40, sha224: 56, sha256: 64, sha384: 96, sha512: 128 }
 const PLACEHOLDER_TEST = /^echo\s+(['"])Error: no test specified\1\s*&&\s*exit\s+1$/u
@@ -115,7 +115,7 @@ function parsePackageVersion(value) {
   const buildStart = value.indexOf('+')
   const hash = buildStart < 0 ? null : /^(sha\d+)\.(.*)$/u.exec(value.slice(buildStart + 1))
   const version = hash ? value.slice(0, buildStart) : value
-  if (version.length > MAX_VERSION_LENGTH || !PACKAGE_VERSION.test(version)) return null
+  if (version.length > MAX_VERSION_LENGTH || semver.valid(version) === null) return null
   if (hash) {
     const [, algorithm, digest] = hash
     if (digest.length !== HEX_DIGEST_LENGTHS[algorithm] || !/^[a-f0-9]+$/u.test(digest)) return null
@@ -133,10 +133,9 @@ function parsePackageManager(value) {
   return version === null ? null : { manager, version }
 }
 
-function requiredDevManagers(manifest) {
-  const engines = manifest.devEngines
-  if (!isRecord(engines) || !Object.hasOwn(engines, 'packageManager')) return []
-  const entries = Array.isArray(engines.packageManager) ? engines.packageManager : [engines.packageManager]
+function readDevManagers(manifest) {
+  const spec = manifest.devEngines?.packageManager
+  const entries = spec === undefined ? [] : Array.isArray(spec) ? spec : [spec]
   for (const entry of entries) {
     if (!isRecord(entry) || typeof entry.name !== 'string' || !entry.name.trim()
         || Object.keys(entry).some(key => !['name', 'version', 'onFail'].includes(key))
@@ -147,8 +146,15 @@ function requiredDevManagers(manifest) {
   }
 
   // npm treats entries as alternatives and uses the last entry's policy if none matches.
-  const onFail = entries.at(-1)?.onFail
-  return onFail === 'warn' || onFail === 'ignore' ? [] : entries
+  const enforced = !['warn', 'ignore'].includes(entries.at(-1)?.onFail)
+  if (enforced && entries.some(({ version }) => version !== undefined && semver.validRange(version) === null)) {
+    return null
+  }
+
+  // Corepack uses an exact object declaration when the top-level pin is absent, even for warn/ignore.
+  const version = Array.isArray(spec) ? null : parsePackageVersion(spec?.version)
+  const pin = version === null ? null : { manager: spec.name, version }
+  return { entries, enforced, pin }
 }
 
 function managerDecision(manifest, lockfiles) {
@@ -157,21 +163,26 @@ function managerDecision(manifest, lockfiles) {
     return { manager: null, version: null, status: 'invalid-declaration' }
   }
 
-  const requirements = requiredDevManagers(manifest)
-  if (requirements === null) {
+  const devManagers = readDevManagers(manifest)
+  if (devManagers === null) {
     return { manager: null, version: null, status: 'invalid-dev-engines' }
   }
-  const allowed = new Set(requirements.map(({ name }) => name))
+  const { entries, enforced, pin } = devManagers
+  const allowed = new Set(enforced ? entries.map(({ name }) => name) : [])
   const [required] = allowed
-  const requiredManager = allowed.size === 1 && Object.hasOwn(LOCKFILES, required) ? required : null
-  const manager = declared?.manager ?? requiredManager
-  const version = declared?.version ?? (requirements.length === 1 && requiredManager
-    ? parsePackageVersion(requirements[0].version) : null)
+  const configured = declared ?? pin
+  const candidate = configured?.manager ?? (allowed.size === 1 ? required : null)
+  const manager = Object.hasOwn(LOCKFILES, candidate) ? candidate : null
+  const version = manager ? configured?.version ?? null : null
 
   const distinct = new Set(lockfiles.map(({ manager }) => manager))
   const [locked] = distinct
-  if (allowed.size > 0 && ((declared !== null && !allowed.has(declared.manager))
-      || (distinct.size === 1 && !allowed.has(locked)))) {
+  const declarationConflict = allowed.size > 0 && declared !== null && !entries.some(entry =>
+    entry.name === declared.manager
+      && (entry.version === undefined || semver.satisfies(declared.version, entry.version)))
+  const lockConflict = distinct.size === 1 && ((allowed.size > 0 && !allowed.has(locked))
+      || (declared === null && pin !== null && pin.manager !== locked))
+  if (declarationConflict || lockConflict) {
     return { manager, version, status: 'dev-engines-mismatch' }
   }
   if (distinct.size > 1) {

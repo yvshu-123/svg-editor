@@ -4,7 +4,7 @@
 
 ## 安装和试用
 
-已验证的版本为 DeepSeek Harness 0.2.2-rc.5、Node.js 24.22.3。插件本身没有额外依赖。
+已验证的版本为 DeepSeek Harness 0.2.2-rc.5、Node.js 24.22.3。安装插件时会一并安装用于版本比较的 `semver` 依赖。
 
 以下 PowerShell 命令从小组仓库根目录执行。安装前先退出正在使用该 Web profile 的 dsh 进程。
 
@@ -27,9 +27,10 @@ dsh --profile web
 
 ## 测试与演示
 
-在 dsh-plugin 目录运行以下命令。两条命令都不需要模型或 API 密钥。
+在 dsh-plugin 目录先安装锁定的依赖，再运行测试和演示。测试和演示都可以在本地运行。
 
 ~~~powershell
+pnpm install --frozen-lockfile
 node --test test/*.test.js
 node demo/replay.js
 ~~~
@@ -40,6 +41,6 @@ node demo/replay.js
 
 插件读取当前项目根目录内的 package.json，按文件名检查同级的 npm、pnpm、Yarn、Bun 锁文件。它列出 lint、typecheck、test、test:unit、test:integration、build，能识别 npm 初始化生成的占位测试。
 
-`packageManager` 支持 Corepack 的版本和校验值格式。`devEngines.packageManager` 对管理器名称的强制要求也参与判断。它与声明或锁文件冲突时，报告会提示核对并暂缓给出命令。
+`packageManager` 支持 Corepack 的版本和校验值格式。插件会比较固定版本与 `devEngines.packageManager` 的强制版本范围。未声明顶层 `packageManager` 时，对象形式的 `devEngines.packageManager` 精确版本也能确定所选工具。发生冲突时，报告会提示核对并暂缓给出命令。
 
 脚本存在只说明项目配置了入口。是否能跑通，仍取决于运行环境和依赖。插件当前仅检查单个根目录。对于 monorepo，在需要检查的包根目录另开会话。技术细节见 [设计文档](DESIGN.md)。

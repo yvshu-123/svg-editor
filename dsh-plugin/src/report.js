@@ -4,7 +4,7 @@ const ADVICE = {
   'lockfile-only': '根据唯一一种锁文件推断包管理器。建议用 packageManager 固定版本。',
   'conflicting-lockfiles': '检测到多种包管理器的锁文件。请参照团队约定确认应保留哪种。',
   'declaration-mismatch': 'packageManager 声明与锁文件不一致。请先核对两者，暂不建议执行命令。',
-  'dev-engines-mismatch': 'devEngines.packageManager 的要求与 packageManager 声明或锁文件不一致。请先核对配置，暂不建议执行命令。',
+  'dev-engines-mismatch': 'devEngines.packageManager 与声明或锁文件指向的管理器或版本不一致。请先核对配置，暂不建议执行命令。',
   'invalid-declaration': 'packageManager 声明无法识别。请检查名称、版本和可选校验值。',
   'invalid-dev-engines': 'devEngines.packageManager 的配置格式无法识别。请先核对配置，暂不建议执行命令。',
   undetermined: '无法从项目配置和锁文件确定唯一的包管理器，请先确认团队约定。',
